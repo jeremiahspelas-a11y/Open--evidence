@@ -56,8 +56,18 @@ def main():
     for record in records.values(): validate(record)
     from corrections import validate_correction
     for event in corrections.values(): validate_correction(event,records)
+    # Candidate publication ledger structural checks. Never grant approval here.
+    from publication_export import Git, archive_tree, publication_tree, enforce_append_only, enforce_history, ledger
+    git=Git(Path.cwd())
+    head=git.run("rev-parse","--verify","HEAD^{commit}").decode().strip()
+    enforce_history(git,head)
+    _,_,reviews,withdrawals=ledger(git,head)
     if len(sys.argv)>1:
-        append_only(snapshot(sys.argv[1]),snapshot("HEAD"))
+        base=git.run("rev-parse","--verify","--end-of-options",sys.argv[1]+"^{commit}").decode().strip()
+        append_only(snapshot(base),snapshot(head))
+        enforce_append_only(archive_tree(git,base)|publication_tree(git,base),
+                            archive_tree(git,head)|publication_tree(git,head))
+    print("Publication ledger structural validation passed:",len(reviews),"reviews,",len(withdrawals),"withdrawals; no approval granted")
     print("Structural validation passed:",len(records),"records,",len(corrections),"corrections")
 
 if __name__=="__main__":
