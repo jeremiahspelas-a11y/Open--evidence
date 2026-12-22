@@ -74,7 +74,7 @@
       "phase": "Integration",
       "title": "Adversarial tests",
       "status": "in_progress",
-      "detail": "21/21 candidate-export Python integration tests and 18/18 portal logic tests passed locally; real Git temporary histories and simulated GitHub API. Independent security review and live API/browser tests pending."
+      "detail": "35/35 candidate exporter and structural validator tests passed locally; protects against review/withdrawal deletion and mutation, deletion then restoration, correction removal, and shallow history. CI and independent review pending."
     },
     {
       "id": 13,
@@ -123,14 +123,14 @@
       "phase": "Collaboration",
       "title": "AI protocols",
       "status": "in_progress",
-      "detail": "Candidate export and exact reviewer attestation protocol implemented in separate draft security PR #5; no AI can authorize publication."
+      "detail": "Candidate review ledger and irreversible withdrawal added to draft security PR #5; first-parent Git history checks and structured validator integration implemented. Trusted base has not adopted them."
     },
     {
       "id": 20,
       "phase": "Collaboration",
       "title": "Independent verification",
       "status": "in_progress",
-      "detail": "Draft security PR #5 requires allowlisted human reviewer, exact review commit and review-event hash. Independent approval and actual API integration pending."
+      "detail": "Candidate release requires exact independent GitHub approval; review history and withdrawal events checked; live authenticated metadata, reviewer enrollment and actual protections remain pending."
     },
     {
       "id": 21,
@@ -150,7 +150,7 @@
       "phase": "Collaboration",
       "title": "Task coordination",
       "status": "in_progress",
-      "detail": "Security exporter isolated in draft PR #5; PR #2 archive and PR #3 security checks remain separate, unmerged."
+      "detail": "PR #5 updated with append-only review/withdrawal implementation; PRs #2–#4 preserved and portal remains locked."
     },
     {
       "id": 24,
@@ -171,7 +171,7 @@
       "phase": "Publication",
       "title": "Investigation report",
       "status": "in_progress",
-      "detail": "Candidate-only exporter and manifest implemented in PR #5; no actual reviewed evidence report or public release authorized."
+      "detail": "Candidate export manifest includes withdrawal hashes; no public release or production approval."
     },
     {
       "id": 27,
@@ -180,6 +180,6 @@
       "status": "pending"
     }
   ],
-  "notes": "34 provisional records preserved on PR #2. Portal PR #4 remains locked to empty reviewed snapshot; candidate exporter implemented in dedicated draft security PR #5 (21 local integration tests passed). Full branch rules, live API, append-only review/withdrawal, independent review and deployment remain pending.",
+  "notes": "34 provisional records preserved. Security PR #5 now includes append-only review, withdrawal, archive and correction history enforcement and 35 locally passing tests. Main not merged, independent review and live GitHub approval verification still required; public snapshot remains empty.",
   "updated": "2026-12-22"
 }
