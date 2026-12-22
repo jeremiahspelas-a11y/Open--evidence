@@ -1,0 +1,185 @@
+{
+  "tasks": [
+    {
+      "id": 1,
+      "phase": "Foundation",
+      "title": "Public repository",
+      "status": "complete"
+    },
+    {
+      "id": 2,
+      "phase": "Foundation",
+      "title": "Governance",
+      "status": "complete"
+    },
+    {
+      "id": 3,
+      "phase": "Foundation",
+      "title": "Evidence schemas",
+      "status": "complete"
+    },
+    {
+      "id": 4,
+      "phase": "Foundation",
+      "title": "Structural validation",
+      "status": "complete"
+    },
+    {
+      "id": 5,
+      "phase": "Foundation",
+      "title": "Trusted validation",
+      "status": "complete"
+    },
+    {
+      "id": 6,
+      "phase": "Foundation",
+      "title": "Append-only corrections",
+      "status": "complete"
+    },
+    {
+      "id": 7,
+      "phase": "Integration",
+      "title": "Branch protection",
+      "status": "in_progress",
+      "detail": "Live connector verified public repository, default main, owner admin and merge options; settings page inaccessible in signed-out browser; actual protections remain unverified. Candidate exporter now requires strict classic protection, check app bindings, no force/delete/bypass, enforced reviews and rechecks."
+    },
+    {
+      "id": 8,
+      "phase": "Integration",
+      "title": "Legacy import",
+      "status": "in_progress",
+      "detail": "All 34 IDs confirmed at PR #2 head d5116675f81f313d5f45077fafe496f10afd902b; all provisional. Blob manifest created. Completeness against original conversations remains unverified."
+    },
+    {
+      "id": 9,
+      "phase": "Integration",
+      "title": "Independent audit",
+      "status": "in_progress",
+      "detail": "Source inspection on 2026-12-22 checked original Project TALENT methodology, California CDE baseline and university CTY chronology; human review pending."
+    },
+    {
+      "id": 10,
+      "phase": "Integration",
+      "title": "Archive merge",
+      "status": "pending"
+    },
+    {
+      "id": 11,
+      "phase": "Integration",
+      "title": "Backups",
+      "status": "pending"
+    },
+    {
+      "id": 12,
+      "phase": "Integration",
+      "title": "Adversarial tests",
+      "status": "in_progress",
+      "detail": "47/47 local candidate tests passed including app-bound checks, revoked reviewer permissions and policy/review change during export; actual API credentials and positive real review not tested."
+    },
+    {
+      "id": 13,
+      "phase": "Portal",
+      "title": "Mobile dashboard",
+      "status": "in_progress",
+      "detail": "Responsive portal and standalone private synthetic Android preview prepared; browser/device verification pending."
+    },
+    {
+      "id": 14,
+      "phase": "Portal",
+      "title": "Search library",
+      "status": "in_progress",
+      "detail": "Search implemented; private synthetic preview exercises it. Public loader intentionally rejects any nonempty snapshot pending trusted release gate."
+    },
+    {
+      "id": 15,
+      "phase": "Portal",
+      "title": "Relationship graphs",
+      "status": "in_progress",
+      "detail": "Evidence relationship view implemented, validates explicit record-to-record edges only; 18-test suite passed. No inferred or public edges."
+    },
+    {
+      "id": 16,
+      "phase": "Portal",
+      "title": "Timeline",
+      "status": "in_progress",
+      "detail": "Explicit-year timeline implemented and tested; undated records excluded and no dates inferred. Browser verification pending."
+    },
+    {
+      "id": 17,
+      "phase": "Portal",
+      "title": "Source viewer",
+      "status": "in_progress",
+      "detail": "Source locator, limitations, original source and review links implemented in portal; browser validation and reviewed publication pending."
+    },
+    {
+      "id": 18,
+      "phase": "Portal",
+      "title": "Submissions",
+      "status": "in_progress",
+      "detail": "Submission links and privacy guidance added; end-to-end submission workflow not yet verified."
+    },
+    {
+      "id": 19,
+      "phase": "Collaboration",
+      "title": "AI protocols",
+      "status": "in_progress",
+      "detail": "Candidate review ledger and irreversible withdrawal added to draft security PR #5; first-parent Git history checks and structured validator integration implemented. Trusted base has not adopted them."
+    },
+    {
+      "id": 20,
+      "phase": "Collaboration",
+      "title": "Independent verification",
+      "status": "in_progress",
+      "detail": "Live authenticated connector returned zero submitted reviews on PRs #2–#5. Candidate now requires current verified reviewer ID/login and write/admin permission plus exact approval; rechecks before export."
+    },
+    {
+      "id": 21,
+      "phase": "Collaboration",
+      "title": "Counterevidence",
+      "status": "in_progress",
+      "detail": "Institutional reports distinguish research funding from unproven GATE recruitment; Harvard review scope and negative undergraduate finding recorded."
+    },
+    {
+      "id": 22,
+      "phase": "Collaboration",
+      "title": "Confidence classification",
+      "status": "pending"
+    },
+    {
+      "id": 23,
+      "phase": "Collaboration",
+      "title": "Task coordination",
+      "status": "in_progress",
+      "detail": "PR #5 updated with policy and active collaborator permission hard gate; actual branch settings and independent human approval remain blockers."
+    },
+    {
+      "id": 24,
+      "phase": "Publication",
+      "title": "Research completion",
+      "status": "in_progress",
+      "detail": "New MIT/Harvard funding source audit added; research ongoing."
+    },
+    {
+      "id": 25,
+      "phase": "Publication",
+      "title": "Citation audit",
+      "status": "in_progress",
+      "detail": "Additional institutional sources audited; complete 34-record citation audit pending."
+    },
+    {
+      "id": 26,
+      "phase": "Publication",
+      "title": "Investigation report",
+      "status": "in_progress",
+      "detail": "Candidate export manifest includes withdrawal hashes; no public release or production approval."
+    },
+    {
+      "id": 27,
+      "phase": "Publication",
+      "title": "Facebook publication",
+      "status": "pending"
+    }
+  ],
+  "notes": "34 legacy records preserved, portal snapshot still locked. PR #5 adds strict classic protection and reviewer permission checks (47 local tests passed). Live connector audit found zero reviews on PRs #2–#5; actual protections unverified due signed-out settings access and connector limitation. No settings or approvals changed.",
+  "updated": "2026-12-22"
+}
