@@ -41,7 +41,7 @@
       "phase": "Integration",
       "title": "Branch protection",
       "status": "in_progress",
-      "detail": "Proposed protected-main and deployment requirements documented in project/publication-gate.md; actual settings not verified or changed."
+      "detail": "Candidate exporter checks protected flag and exact main SHA; actual complete branch rules and deployment settings not verified."
     },
     {
       "id": 8,
@@ -74,7 +74,7 @@
       "phase": "Integration",
       "title": "Adversarial tests",
       "status": "in_progress",
-      "detail": "18/18 Node tests passed; publication lock and explicit relationship/date rejection tested; browser executable unavailable."
+      "detail": "21/21 candidate-export Python integration tests and 18/18 portal logic tests passed locally; real Git temporary histories and simulated GitHub API. Independent security review and live API/browser tests pending."
     },
     {
       "id": 13,
@@ -122,14 +122,15 @@
       "id": 19,
       "phase": "Collaboration",
       "title": "AI protocols",
-      "status": "in_progress"
+      "status": "in_progress",
+      "detail": "Candidate export and exact reviewer attestation protocol implemented in separate draft security PR #5; no AI can authorize publication."
     },
     {
       "id": 20,
       "phase": "Collaboration",
       "title": "Independent verification",
       "status": "in_progress",
-      "detail": "MIT and Harvard institutional reports inspected; independent human source review still pending."
+      "detail": "Draft security PR #5 requires allowlisted human reviewer, exact review commit and review-event hash. Independent approval and actual API integration pending."
     },
     {
       "id": 21,
@@ -148,7 +149,8 @@
       "id": 23,
       "phase": "Collaboration",
       "title": "Task coordination",
-      "status": "pending"
+      "status": "in_progress",
+      "detail": "Security exporter isolated in draft PR #5; PR #2 archive and PR #3 security checks remain separate, unmerged."
     },
     {
       "id": 24,
@@ -168,7 +170,8 @@
       "id": 26,
       "phase": "Publication",
       "title": "Investigation report",
-      "status": "pending"
+      "status": "in_progress",
+      "detail": "Candidate-only exporter and manifest implemented in PR #5; no actual reviewed evidence report or public release authorized."
     },
     {
       "id": 27,
@@ -177,6 +180,6 @@
       "status": "pending"
     }
   ],
-  "notes": "34 provisional records unchanged. Portal publication temporarily locked to empty snapshot; explicit timeline and relationship views implemented. Trusted release protocol proposed, not enabled; branch protection, human review, live browser and deployment pending.",
+  "notes": "34 provisional records preserved on PR #2. Portal PR #4 remains locked to empty reviewed snapshot; candidate exporter implemented in dedicated draft security PR #5 (21 local integration tests passed). Full branch rules, live API, append-only review/withdrawal, independent review and deployment remain pending.",
   "updated": "2026-12-22"
 }
