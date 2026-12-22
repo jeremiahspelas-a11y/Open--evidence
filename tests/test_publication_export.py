@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from publication_export import Git, candidate, digest, Denied, REPO, strict_json
+from publication_export import Git, candidate, digest, Denied, REPO, strict_json, ledger, enforce_history
 
 class API:
     def branch(self):
@@ -109,11 +109,76 @@ class ExportTests(unittest.TestCase):
         self.event["rationale"]="Changed";self.write(self.eventpath,self.event);self.advance()
         with self.assertRaises(Denied): self.export()
     def test_correction_blocks(self):
-        self.write("investigations/demo/corrections/COR-0001.json",{"id":"COR-0001","target":"TEST-0001"});self.advance()
+        self.write("investigations/demo/corrections/COR-0001.json",{"id":"COR-0001","target":"TEST-0001","reason":"Synthetic dispute","source":"https://example.invalid","locator":"p. 2","date":"2026-01-01","status":"provisional"});self.advance()
         with self.assertRaises(Denied): self.export()
     def test_no_event_no_records(self):
-        (self.root/self.eventpath).unlink();self.advance()
+        self.release=self.base;self.api.b["commit"]["sha"]=self.base
         self.assertEqual(self.export()["records"],[])
+    def test_review_deleted(self):
+        (self.root/self.eventpath).unlink();self.advance()
+        with self.assertRaises(Denied): self.export()
+    def test_review_deleted_and_restored(self):
+        (self.root/self.eventpath).unlink();self.advance()
+        self.write(self.eventpath,self.event);self.advance()
+        with self.assertRaises(Denied): self.export()
+    def withdrawal(self, **changes):
+        event={"id":"TEST-0001","review_sha256":digest(self.raw(self.eventpath)),"reason":"privacy"}
+        event.update(changes)
+        self.write("publication/withdrawals/TEST-0001.json",event)
+        self.advance()
+    def test_withdrawal_omits_record_preserves_audit(self):
+        self.withdrawal()
+        x=self.export()
+        self.assertEqual(x["records"],[])
+        self.assertEqual(x["withdrawals"][0]["id"],"TEST-0001")
+        self.assertTrue((self.root/self.eventpath).exists())
+    def test_withdrawal_hash_mismatch(self):
+        self.withdrawal(review_sha256="0"*64)
+        with self.assertRaises(Denied): self.export()
+    def test_withdrawal_invalid_reason(self):
+        self.withdrawal(reason="arbitrary free text")
+        with self.assertRaises(Denied): self.export()
+    def test_withdrawal_deleted(self):
+        self.withdrawal()
+        (self.root/"publication/withdrawals/TEST-0001.json").unlink();self.advance()
+        with self.assertRaises(Denied): self.export()
+    def test_withdrawal_rewritten(self):
+        self.withdrawal()
+        self.withdrawal(reason="accuracy")
+        with self.assertRaises(Denied): self.export()
+    def test_deleted_correction_cannot_restore_eligibility(self):
+        path="investigations/demo/corrections/COR-0001.json"
+        self.write(path,{"id":"COR-0001","target":"TEST-0001","reason":"Synthetic dispute","source":"https://example.invalid","locator":"p. 2","date":"2026-01-01","status":"provisional"});self.advance()
+        (self.root/path).unlink();self.advance()
+        with self.assertRaises(Denied): self.export()
+    def test_unknown_publication_path(self):
+        self.write("publication/other.json",{});self.advance()
+        with self.assertRaises(Denied): self.export()
+    def test_withdrawal_orphan(self):
+        self.write("publication/withdrawals/TEST-9999.json",{"id":"TEST-9999","review_sha256":"0"*64,"reason":"privacy"});self.advance()
+        with self.assertRaises(Denied): self.export()
+    def test_shallow_rejected(self):
+        original=self.git.run
+        def run(*args):
+            if args==("rev-parse","--is-shallow-repository"): return b"true"
+            return original(*args)
+        self.git.run=run
+        with self.assertRaises(Denied): self.export()
+    def test_malformed_correction_rejected(self):
+        self.write("investigations/demo/corrections/COR-0001.json",{"id":"COR-0001","target":"TEST-0001"});self.advance()
+        with self.assertRaises(Denied): self.export()
+
+    def validator(self):
+        return subprocess.run([sys.executable,str(Path(__file__).resolve().parents[1]/"scripts/validate.py"),self.base],cwd=self.root,capture_output=True,text=True)
+    def test_structural_validator_accepts_ledger(self):
+        result=self.validator()
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn("no approval granted",result.stdout)
+    def test_structural_validator_rejects_history_removal(self):
+        (self.root/self.eventpath).unlink();self.advance()
+        result=self.validator()
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn("append-only history",result.stderr)
     def test_duplicate_record(self):
         self.write("investigations/other/records/TEST-0001.json",self.record);self.advance()
         with self.assertRaises(Denied): self.export()
