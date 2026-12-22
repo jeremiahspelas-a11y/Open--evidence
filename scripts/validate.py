@@ -23,32 +23,42 @@ def append_only(before, after):
             raise ValueError("historical record changed: "+path)
 
 def snapshot(ref):
-    paths = subprocess.check_output(["git","ls-tree","-r","--name-only","-z",ref,"--","investigations"],text=True).split("\0")
-    return {p:subprocess.check_output(["git","show",ref+":"+p]) for p in paths if p and ("/records/" in p or "/corrections/" in p)}
+    raw = subprocess.check_output(["git","ls-tree","-r","-z",ref,"--","investigations"])
+    result={}
+    for entry in raw.split(b"\0"):
+        if not entry: continue
+        meta,path=entry.split(b"\t",1)
+        p=path.decode("utf-8")
+        if "/records/" in p or "/corrections/" in p:
+            result[p]=meta
+    return result
+
+def read_records(ref):
+    records={}
+    corrections={}
+    for p,meta in snapshot(ref).items():
+        parts=p.split("/")
+        if len(parts)!=4 or parts[2] not in {"records","corrections"} or not p.endswith(".json"):
+            raise ValueError("invalid evidence path: "+p)
+        if not meta.startswith(b"100644 blob "):
+            raise ValueError("invalid evidence file mode: "+p)
+        raw=subprocess.check_output(["git","show",ref+":"+p])
+        if len(raw)>1000000: raise ValueError("oversized record")
+        event=json.loads(raw)
+        target=records if parts[2]=="records" else corrections
+        if not isinstance(event,dict) or event.get("id")!=Path(p).stem or event["id"] in target:
+            raise ValueError("duplicate or mismatched ID")
+        target[event["id"]]=event
+    return records,corrections
 
 def main():
-    seen=set()
-    for p in Path("investigations").glob("**/records/*.json"):
-        if p.is_symlink():
-            raise ValueError("symlink not allowed")
-        r=json.loads(p.read_text())
-        validate(r)
-        if r["id"] in seen or p.stem != r["id"]:
-            raise ValueError("duplicate or mismatched ID")
-        seen.add(r["id"])
+    records,corrections=read_records("HEAD")
+    for record in records.values(): validate(record)
     from corrections import validate_correction
-    correction_ids=set()
-    for p in Path("investigations").glob("**/corrections/*.json"):
-        if p.is_symlink():
-            raise ValueError("symlink not allowed")
-        event=json.loads(p.read_text())
-        validate_correction(event,seen)
-        if event["id"] in correction_ids or p.stem != event["id"]:
-            raise ValueError("duplicate or mismatched correction ID")
-        correction_ids.add(event["id"])
+    for event in corrections.values(): validate_correction(event,records)
     if len(sys.argv)>1:
         append_only(snapshot(sys.argv[1]),snapshot("HEAD"))
-    print("Structural validation passed:",len(seen),"records")
+    print("Structural validation passed:",len(records),"records,",len(corrections),"corrections")
 
 if __name__=="__main__":
     main()
