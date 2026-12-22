@@ -32,15 +32,12 @@ def run():
             page.route("**/reviewed.json",lambda route:route.fulfill(status=200,content_type="application/json",body=json.dumps(value)))
             page.goto(url)
         serve([fixture])
-        page.get_by_text("1 of 1 reviewed records").wait_for()
-        assert page.locator("#results img").count()==0
-        page.locator("#q").fill("classroom TEST")
-        assert page.locator(".record").count()==1
-        page.locator("#q").fill("unmatched")
-        page.get_by_text("No results.",exact=False).wait_for()
-        page.get_by_role("button",name="Clear").click()
-        assert page.locator(".record").count()==1
-        assert page.locator("#results a").first.get_attribute("href")=="https://example.org/test"
+        # Even plausible reviewed records cannot pass the temporary publication lock.
+        page.get_by_text("Reviewed snapshot unavailable or invalid.",exact=False).wait_for()
+        assert page.locator(".record").count()==0 and page.locator("#q").is_disabled()
+        assert page.get_by_text("No dated reviewed evidence available.").is_visible()
+        assert page.get_by_text("No explicitly reviewed relationships available.").is_visible()
+        page.unroute("**/reviewed.json")
         for bad in [[dict(fixture,status="provisional")],[dict(fixture,source="javascript:alert(1)")],[fixture,fixture],[dict(fixture,review="https://example.org/review")],{}]:
             page.unroute("**/reviewed.json")
             serve(bad)
@@ -52,5 +49,5 @@ def run():
         page.get_by_text("Reviewed snapshot unavailable or invalid.",exact=False).wait_for()
         browser.close()
     server.shutdown()
-    print("PASS: 4 responsive viewports; empty state; search and clear; literal HTML; source link; 5 malformed/unreviewed cases; network failure.")
+    print("PASS: 4 responsive viewports; empty state; publication lock; empty timeline and relationships; 5 malformed/unreviewed cases; network failure.")
 if __name__=="__main__":run()
