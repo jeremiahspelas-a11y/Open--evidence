@@ -96,6 +96,12 @@ class GitHub:
         return strict_json(raw)
     def branch(self):
         return self.get("/branches/main")
+    def protection(self):
+        # Classic protection endpoint: requires Administration: read.
+        return self.get("/branches/main/protection")
+    def permission(self, login):
+        need(isinstance(login,str) and re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?",login),"invalid reviewer login")
+        return self.get(f"/collaborators/{login}/permission")
     def pr(self, number):
         return self.get(f"/pulls/{number}")
     def reviews(self, number):
@@ -120,12 +126,60 @@ def source_record(raw, eid):
          "unsafe source URL")
     return record
 
-def check_main(api, release):
+def check_protection(api,check_app_id):
+    need(type(check_app_id) is int and check_app_id>0,"trusted required-check app ID missing")
+    data=api.protection()
+    need(isinstance(data,dict),"classic branch protection unavailable")
+    required=data.get("required_status_checks") or {}
+    review=data.get("required_pull_request_reviews") or {}
+    need(data.get("enforce_admins",{}).get("enabled") is True,"administrator enforcement required")
+    for field in ("allow_force_pushes","allow_deletions"):
+        need(data.get(field,{}).get("enabled") is False,"unsafe or missing branch setting: "+field)
+    need(data.get("required_conversation_resolution",{}).get("enabled") is True,"conversation resolution required")
+    need(data.get("required_linear_history",{}).get("enabled") is False,"two-parent merges must be allowed")
+    need(required.get("strict") is True,"up-to-date status checks required")
+    checks=required.get("checks")
+    need(isinstance(checks,list),"required check app binding missing")
+    for name in ("validate","trusted"):
+        matches=[c for c in checks if isinstance(c,dict) and c.get("context")==name]
+        need(len(matches)==1 and type(matches[0].get("app_id")) is int and matches[0]["app_id"]==check_app_id,
+             "missing or unbound trusted check: "+name)
+    need(type(review.get("required_approving_review_count")) is int and review["required_approving_review_count"]>=1
+         and review.get("dismiss_stale_reviews") is True and review.get("require_last_push_approval") is True,
+         "independent/stale review protections required")
+    bypass=review.get("bypass_pull_request_allowances",{})
+    need(isinstance(bypass,dict) and set(bypass)<= {"users","teams","apps"}
+         and all(isinstance(v,list) and len(v)==0 for v in bypass.values()),"pull request bypass present or unknown")
+    return digest(json.dumps(data,sort_keys=True,separators=(",",":")).encode())
+
+def check_main(api, release, check_app_id):
     branch = api.branch()
     need(branch.get("name")=="main" and branch.get("protected") is True
          and branch.get("commit",{}).get("sha")==release, "main is not protected at exact release")
-    # A protected=true flag is only a preliminary check. Full settings and
-    # independent deployment approval remain mandatory outside this candidate tool.
+    return check_protection(api,check_app_id)
+
+def check_reviewer(api,review,rid):
+    user=review.get("user",{})
+    login=user.get("login")
+    need(isinstance(login,str) and re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?",login),"invalid reviewer identity")
+    permission=api.permission(login)
+    account=permission.get("user",{})
+    need(permission.get("permission") in ("write","admin") and account.get("id")==rid
+         and account.get("login")==login and account.get("type")=="User","reviewer lacks verified active write permission")
+
+def decisive_review(api,number,rid,head,raw):
+    decision=None
+    for review in api.reviews(number):
+        need(isinstance(review,dict),"invalid review response")
+        if review.get("user",{}).get("id")==rid and review.get("state") in ("APPROVED","CHANGES_REQUESTED","DISMISSED"):
+            decision=review
+    need(decision is not None and decision.get("state")=="APPROVED"
+         and decision.get("commit_id")==head and decision.get("user",{}).get("type")=="User"
+         and type(decision.get("id")) is int
+         and decision.get("body","").strip()=="Open Evidence publication approval: sha256:"+digest(raw),
+         "missing, stale, dismissed or mismatched explicit GitHub review")
+    check_reviewer(api,decision,rid)
+    return decision
 
 def archive_tree(git, ref):
     return {p:oid for p,oid in git.tree(ref,"investigations").items()
@@ -201,14 +255,14 @@ def ledger(git, release):
         need(eid in reviews and digest(reviews[eid][1])==event["review_sha256"],"orphan or mismatched withdrawal")
     return records,corrected,reviews,withdrawals
 
-def candidate(git, api, release, reviewer_ids):
+def candidate(git, api, release, reviewer_ids, check_app_id):
     sha(release)
     need(reviewer_ids and all(type(x) is int and x>0 for x in reviewer_ids),
          "trusted human reviewer allowlist required")
-    check_main(api, release)
+    protection_digest=check_main(api, release, check_app_id)
     enforce_history(git,release)
     records,corrected,reviews,withdrawals=ledger(git,release)
-    output, manifest = [], []
+    output, manifest, recheck = [], [], []
     for eid in sorted(reviews):
         if eid in withdrawals:
             continue
@@ -231,23 +285,17 @@ def candidate(git, api, release, reviewer_ids):
         for ref in (head,merge):
             need(git.read(ref,path)==raw and git.read(ref,records[eid])==recordraw,
                  "approved content differs from merged or current bytes")
-        decision = None
-        for review in api.reviews(number):
-            need(isinstance(review,dict),"invalid review response")
-            if review.get("user",{}).get("id")==rid and review.get("state") in ("APPROVED","CHANGES_REQUESTED","DISMISSED"):
-                decision=review
-        need(decision is not None and decision.get("state")=="APPROVED"
-             and decision.get("commit_id")==head and decision.get("user",{}).get("type")=="User"
-             and type(decision.get("id")) is int
-             and decision.get("body","").strip()=="Open Evidence publication approval: sha256:"+digest(raw),
-             "missing, stale, dismissed or mismatched explicit GitHub review")
+        decision=decisive_review(api,number,rid,head,raw)
+        recheck.append((number,rid,head,raw,decision["id"]))
         output.append(dict(record,status="reviewed",review=f"https://github.com/{REPO}/pull/{number}"))
         manifest.append({"id":eid,"source_path":records[eid],"source_sha256":digest(recordraw),
                          "event_sha256":digest(raw),"review_id":decision["id"],"reviewer_id":rid,
                          "review_commit":head,"merge_commit":merge,"pull_request":number})
-    check_main(api,release)
+    for number,rid,head,raw,review_id in recheck:
+        need(decisive_review(api,number,rid,head,raw)["id"]==review_id,"approval changed during export")
+    need(check_main(api,release,check_app_id)==protection_digest,"branch protection changed during export")
     return {"mode":"candidate-only-not-authorized-for-deployment","release_commit":release,
-            "exporter_sha256":digest(Path(__file__).read_bytes()),"records":output,"manifest":manifest,
+            "exporter_sha256":digest(Path(__file__).read_bytes()),"protection_sha256":protection_digest,"records":output,"manifest":manifest,
             "withdrawals":[{"id":eid,"event_sha256":digest(raw),"review_sha256":ev["review_sha256"]} for eid,(raw,ev) in sorted(withdrawals.items())]}
 
 def main():
@@ -255,9 +303,10 @@ def main():
     p.add_argument("--repo",type=Path,required=True)
     p.add_argument("--release",required=True)
     p.add_argument("--reviewer-id",type=int,action="append",required=True)
+    p.add_argument("--check-app-id",type=int,required=True,help="independently verified expected app ID for required checks")
     args=p.parse_args()
     try:
-        result=candidate(Git(args.repo),GitHub(os.environ.get("GITHUB_TOKEN")),args.release,set(args.reviewer_id))
+        result=candidate(Git(args.repo),GitHub(os.environ.get("GITHUB_TOKEN")),args.release,set(args.reviewer_id),args.check_app_id)
     except (ValueError, OSError, subprocess.CalledProcessError, KeyError, TypeError, AttributeError) as exc:
         print("CANDIDATE EXPORT DENIED: "+type(exc).__name__,file=sys.stderr)
         return 1
