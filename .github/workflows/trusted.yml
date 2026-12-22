@@ -2,6 +2,12 @@ name: Trusted evidence integrity
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -10,24 +16,17 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Validate candidate as data only
+      - name: Validate candidate as Git objects only
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          NUMBER: ${{ github.event.pull_request.number }}
+          NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
         run: |
           set -eu
+          case "$NUMBER" in ''|*[!0-9]*) exit 1;; esac
+          BASE=$(git rev-parse HEAD)
           git fetch origin "refs/pull/$NUMBER/merge"
-          git diff --exit-code "$BASE" FETCH_HEAD -- scripts tests schemas .github governance || {
-            echo "Security-sensitive change requires separate maintainer review"
-            exit 1
-          }
-          if [ ! -f scripts/validate.py ]; then
-            echo "Trusted validator not installed on base; bootstrap review required"
-            exit 1
-          fi
-          git worktree add --detach "$RUNNER_TEMP/candidate" FETCH_HEAD
-          cd "$RUNNER_TEMP/candidate"
-          python3 -I -c 'import runpy,sys; from pathlib import Path; p=Path(sys.argv.pop(1)); sys.path.insert(0,str(p.parent)); runpy.run_path(str(p),run_name="__main__")' "$GITHUB_WORKSPACE/scripts/validate.py" "$BASE"
+          CANDIDATE=$(git rev-parse FETCH_HEAD)
+          git diff --exit-code "$BASE" "$CANDIDATE" -- scripts tests schemas .github governance
+          python3 -I -c 'import sys; from pathlib import Path; sys.path.insert(0,str(Path("scripts").resolve())); from validate import read_records,validate,snapshot,append_only; from corrections import validate_correction; b,c=sys.argv[1:]; r,e=read_records(c); [validate(x) for x in r.values()]; [validate_correction(x,r) for x in e.values()]; append_only(snapshot(b),snapshot(c))' "$BASE" "$CANDIDATE"
