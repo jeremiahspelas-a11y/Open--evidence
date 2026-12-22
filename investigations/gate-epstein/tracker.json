@@ -1,0 +1,149 @@
+{
+  "note": "Legacy tracker from research passes 1–8; completion means prior research activity, not independent verification. No direct GATE-to-Epstein recruitment link established.",
+  "items": [
+    {
+      "id": 1,
+      "title": "Exceptional-ability correspondence",
+      "legacy_status": "completed",
+      "verification": "unverified"
+    },
+    {
+      "id": 2,
+      "title": "Financial transactions",
+      "legacy_status": "in_progress",
+      "verification": "unverified"
+    },
+    {
+      "id": 3,
+      "title": "Recruitment and referrals",
+      "legacy_status": "in_progress",
+      "verification": "unverified"
+    },
+    {
+      "id": 4,
+      "title": "Experiment methods and outcomes",
+      "legacy_status": "pending",
+      "verification": "unverified"
+    },
+    {
+      "id": 5,
+      "title": "Earlier funding relationships",
+      "legacy_status": "in_progress",
+      "verification": "unverified"
+    },
+    {
+      "id": 6,
+      "title": "Monroe program existence",
+      "legacy_status": "completed",
+      "verification": "unverified"
+    },
+    {
+      "id": 7,
+      "title": "Participant ages and selection",
+      "legacy_status": "in_progress",
+      "verification": "unverified"
+    },
+    {
+      "id": 8,
+      "title": "Radin military research",
+      "legacy_status": "completed",
+      "verification": "unverified"
+    },
+    {
+      "id": 9,
+      "title": "Radin–Atwater collaboration",
+      "legacy_status": "completed",
+      "verification": "unverified"
+    },
+    {
+      "id": 10,
+      "title": "Epstein–Radin correspondence",
+      "legacy_status": "completed",
+      "verification": "unverified"
+    },
+    {
+      "id": 11,
+      "title": "Gowan research",
+      "legacy_status": "completed",
+      "verification": "unverified"
+    },
+    {
+      "id": 12,
+      "title": "Gowan publications",
+      "legacy_status": "in_progress",
+      "verification": "unverified"
+    },
+    {
+      "id": 13,
+      "title": "Torrance assessments",
+      "legacy_status": "completed",
+      "verification": "unverified"
+    },
+    {
+      "id": 14,
+      "title": "Johns Hopkins relationships",
+      "legacy_status": "completed",
+      "verification": "unverified"
+    },
+    {
+      "id": 15,
+      "title": "Durden Carlisle IIE",
+      "legacy_status": "completed",
+      "verification": "unverified"
+    },
+    {
+      "id": 16,
+      "title": "Historical GATE recruitment",
+      "legacy_status": "completed",
+      "verification": "unverified"
+    },
+    {
+      "id": 17,
+      "title": "Project TALENT AIR",
+      "legacy_status": "in_progress",
+      "verification": "unverified"
+    },
+    {
+      "id": 18,
+      "title": "Institutional overlap",
+      "legacy_status": "in_progress",
+      "verification": "unverified"
+    },
+    {
+      "id": 19,
+      "title": "School-to-research referrals",
+      "legacy_status": "in_progress",
+      "verification": "unverified"
+    },
+    {
+      "id": 20,
+      "title": "Competing explanations",
+      "legacy_status": "completed",
+      "verification": "unverified"
+    },
+    {
+      "id": 21,
+      "title": "Timeline",
+      "legacy_status": "in_progress",
+      "verification": "unverified"
+    },
+    {
+      "id": 22,
+      "title": "Evidence ranking",
+      "legacy_status": "pending",
+      "verification": "unverified"
+    },
+    {
+      "id": 23,
+      "title": "Publication",
+      "legacy_status": "pending",
+      "verification": "unverified"
+    },
+    {
+      "id": 24,
+      "title": "Final audit",
+      "legacy_status": "pending",
+      "verification": "unverified"
+    }
+  ]
+}

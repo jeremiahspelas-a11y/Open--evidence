@@ -1,0 +1,2 @@
+# Contributions
+Submit a pull request with original source URL, date, locator, exact supporting passage or lawful summary, limitations and counterevidence. Never submit victim identities, private contact data or unsupported allegations. Independent human review is required; AI output is not verification. Do not alter accepted evidence; append correction events. Report sensitive material privately to the maintainer, not in public issues.
