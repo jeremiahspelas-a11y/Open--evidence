@@ -30,4 +30,4 @@ jobs:
           fi
           git worktree add --detach "$RUNNER_TEMP/candidate" FETCH_HEAD
           cd "$RUNNER_TEMP/candidate"
-          python3 -I "$GITHUB_WORKSPACE/scripts/validate.py" "$BASE"
+          python3 -I -c 'import runpy,sys; from pathlib import Path; p=Path(sys.argv.pop(1)); sys.path.insert(0,str(p.parent)); runpy.run_path(str(p),run_name="__main__")' "$GITHUB_WORKSPACE/scripts/validate.py" "$BASE"
