@@ -12,6 +12,8 @@ from publication_export import Git, candidate, digest, Denied, REPO, strict_json
 class API:
     def branch(self):
         return copy.deepcopy(self.b)
+    def protection(self): return copy.deepcopy(self.prot)
+    def permission(self,login): return copy.deepcopy(self.perm)
     def pr(self,n):
         return copy.deepcopy(self.p)
     def reviews(self,n):
@@ -44,11 +46,17 @@ class ExportTests(unittest.TestCase):
         self.release=self.head()
         self.api=API()
         self.api.b={"name":"main","protected":True,"commit":{"sha":self.release}}
+        self.api.prot={"enforce_admins":{"enabled":True},"allow_force_pushes":{"enabled":False},
+          "allow_deletions":{"enabled":False},"required_conversation_resolution":{"enabled":True},
+          "required_linear_history":{"enabled":False},
+          "required_status_checks":{"strict":True,"checks":[{"context":"validate","app_id":123},{"context":"trusted","app_id":123}]},
+          "required_pull_request_reviews":{"required_approving_review_count":1,"dismiss_stale_reviews":True,"require_last_push_approval":True}}
+        self.api.perm={"permission":"write","user":{"id":55,"login":"reviewer-test","type":"User"}}
         self.api.p={"number":7,"merged":True,"draft":False,"head":{"sha":self.approved},
                     "merge_commit_sha":self.release,"base":{"ref":"main","repo":{"full_name":REPO}},
                     "user":{"id":44}}
         self.api.r=[{"id":77,"state":"APPROVED","commit_id":self.approved,
-                    "user":{"id":55,"type":"User"},
+                    "user":{"id":55,"type":"User","login":"reviewer-test"},
                     "body":"Open Evidence publication approval: sha256:"+digest(self.raw(self.eventpath))}]
     def g(self,*args):
         return subprocess.check_output(["git","-C",str(self.root),*args],stderr=subprocess.DEVNULL).decode().strip()
@@ -61,7 +69,7 @@ class ExportTests(unittest.TestCase):
     def advance(self):
         self.commit("new main")
         self.release=self.head();self.api.b["commit"]["sha"]=self.release
-    def export(self,ids={55}): return candidate(self.git,self.api,self.release,ids)
+    def export(self,ids={55}): return candidate(self.git,self.api,self.release,ids,123)
     def test_approved_candidate(self):
         x=self.export(); self.assertEqual(len(x["records"]),1);self.assertEqual(x["records"][0]["status"],"reviewed")
         self.assertEqual(x["manifest"][0]["review_commit"],self.approved)
@@ -69,6 +77,54 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(json.loads(self.raw(self.recordpath))["status"],"provisional")
     def test_unprotected(self):
         self.api.b["protected"]=False
+        with self.assertRaises(Denied): self.export()
+    def test_protection_disabled_for_admins(self):
+        self.api.prot["enforce_admins"]["enabled"]=False
+        with self.assertRaises(Denied): self.export()
+    def test_force_push_allowed(self):
+        self.api.prot["allow_force_pushes"]["enabled"]=True
+        with self.assertRaises(Denied): self.export()
+    def test_deletion_allowed(self):
+        self.api.prot["allow_deletions"]["enabled"]=True
+        with self.assertRaises(Denied): self.export()
+    def test_checks_unbound(self):
+        self.api.prot["required_status_checks"]["checks"][1]["app_id"]=-1
+        with self.assertRaises(Denied): self.export()
+    def test_missing_trusted_check(self):
+        self.api.prot["required_status_checks"]["checks"].pop()
+        with self.assertRaises(Denied): self.export()
+    def test_stale_approval_allowed(self):
+        self.api.prot["required_pull_request_reviews"]["dismiss_stale_reviews"]=False
+        with self.assertRaises(Denied): self.export()
+    def test_bypass_present(self):
+        self.api.prot["required_pull_request_reviews"]["bypass_pull_request_allowances"]={"users":["someone"]}
+        with self.assertRaises(Denied): self.export()
+    def test_reviewer_write_revoked(self):
+        self.api.perm["permission"]="read"
+        with self.assertRaises(Denied): self.export()
+    def test_reviewer_account_mismatch(self):
+        self.api.perm["user"]["id"]=123
+        with self.assertRaises(Denied): self.export()
+    def test_protection_unavailable(self):
+        self.api.prot={}
+        with self.assertRaises(Denied): self.export()
+    def test_protection_changes_mid_export(self):
+        original=self.api.protection
+        calls=[]
+        def protection():
+            calls.append(1); data=original()
+            if len(calls)>1: data["required_pull_request_reviews"]["required_approving_review_count"]=2
+            return data
+        self.api.protection=protection
+        with self.assertRaises(Denied): self.export()
+    def test_review_revoked_mid_export(self):
+        original=self.api.reviews
+        calls=[]
+        def reviews(n):
+            calls.append(1); data=original(n)
+            if len(calls)>1:data[0]["state"]="DISMISSED"
+            return data
+        self.api.reviews=reviews
         with self.assertRaises(Denied): self.export()
     def test_wrong_release(self):
         self.api.b["commit"]["sha"]=self.base
