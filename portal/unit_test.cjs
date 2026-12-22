@@ -1,0 +1,11 @@
+/* Dependency-free logic tests; not a substitute for browser smoke tests. */
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const source=fs.readFileSync(__dirname+'/app.js','utf8');
+function fakeNode(){return {children:[],value:'',disabled:false,textContent:'',append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},addEventListener(){},focus(){}}}
+function setup(){const nodes={};const context=vm.createContext({URL,document:{querySelector(k){return nodes[k]??=fakeNode()},createElement:fakeNode,createTextNode:v=>v},fetch:()=>new Promise(()=>{})});vm.runInContext(source,context);return {context,nodes,run:s=>vm.runInContext(s,context)};}
+const record={id:'TEST-0001',claim:'Classroom <img src=x onerror=alert(1)>',source:'https://example.org/source',locator:'p. 1',limitations:'Synthetic fixture',status:'reviewed',review:'https://github.com/jeremiahspelas-a11y/Open--evidence/pull/999'};
+test('empty snapshot and reviewed fixture accepted',()=>{const {run}=setup();assert.equal(run('parseSnapshot([]).length'),0);assert.equal(run('parseSnapshot('+JSON.stringify([record])+').length'),1)});
+for(const [name,value] of Object.entries({provisional:[{...record,status:'provisional'}],scriptURL:[{...record,source:'javascript:alert(1)'}],credentials:[{...record,source:'https://a:b@example.org'}],duplicate:[record,record],foreignReview:[{...record,review:'https://example.org'}],missing:[{...record,limitations:''}],extra:[{...record,extra:'x'}],nonarray:{}})){
+ test('rejects '+name,()=>assert.throws(()=>setup().run('parseSnapshot('+JSON.stringify(value)+')')));
+}
+test('search, text-only rendering and reset',()=>{const {run,nodes}=setup();run('records=parseSnapshot('+JSON.stringify([record])+');render()');assert.equal(nodes['#results'].children.length,1);assert.match(nodes['#results'].children[0].children[0].textContent,/<img/);nodes['#q'].value='classroom TEST';run('render()');assert.equal(nodes['#results'].children.length,1);nodes['#q'].value='unmatched';run('render()');assert.equal(nodes['#results'].children.length,0);nodes['#q'].value='';run('render()');assert.equal(nodes['#results'].children.length,1)});
