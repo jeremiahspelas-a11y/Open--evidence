@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from datetime import date
 from urllib.error import HTTPError
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
@@ -126,44 +127,97 @@ def check_main(api, release):
     # A protected=true flag is only a preliminary check. Full settings and
     # independent deployment approval remain mandatory outside this candidate tool.
 
+def archive_tree(git, ref):
+    return {p:oid for p,oid in git.tree(ref,"investigations").items()
+            if "/records/" in p or "/corrections/" in p}
+
+def publication_tree(git, ref):
+    result = git.tree(ref,"publication")
+    for path in result:
+        need(re.fullmatch(r"publication/(reviews|withdrawals)/[A-Z]+-[0-9]{4,}\.json",path),
+             "invalid publication path")
+    return result
+
+def enforce_append_only(before, after):
+    need(all(after.get(path)==oid for path,oid in before.items()),
+         "append-only history changed or removed")
+
+def enforce_history(git, release):
+    # Inspect every first-parent commit, including deletions later restored.
+    # A shallow clone cannot prove absence of an earlier removal.
+    need(git.run("rev-parse","--is-shallow-repository").strip()==b"false",
+         "full clone required")
+    refs = git.run("rev-list","--first-parent","--reverse","--max-count=10001",sha(release)).decode().split()
+    need(refs and len(refs)<=10000 and refs[-1]==release,"history limit or incomplete history")
+    before = {}
+    for ref in refs:
+        current = archive_tree(git,ref) | publication_tree(git,ref)
+        enforce_append_only(before,current)
+        before = current
+
+def ledger(git, release):
+    records, corrected, corrections = {}, set(), {}
+    for path in archive_tree(git,release):
+        m = re.fullmatch(r"investigations/[a-zA-Z0-9_-]+/(records|corrections)/([A-Z]+-[0-9]{4,})\.json",path)
+        need(m is not None,"invalid archive path")
+        kind,eid = m.groups()
+        raw = git.read(release,path)
+        if kind=="records":
+            need(eid not in records,"duplicate source ID")
+            source_record(raw,eid)
+            records[eid]=path
+        else:
+            ev = strict_json(raw)
+            fields={"id","target","reason","source","locator","date","status"}
+            need(isinstance(ev,dict) and set(ev)==fields and all(isinstance(v,str) and v.strip() for v in ev.values()),"invalid correction fields")
+            need(re.fullmatch(r"COR-[0-9]{4,}",eid) and ev["id"]==eid and eid not in corrections and ev["status"]=="provisional","invalid correction identity")
+            from urllib.parse import urlsplit
+            u=urlsplit(ev["source"])
+            need(u.scheme=="https" and u.hostname and not u.username and not u.password,"invalid correction URL")
+            date.fromisoformat(ev["date"])
+            corrections[eid]=ev
+            corrected.add(ev["target"])
+    need(corrected<=records.keys(),"unknown correction target")
+    reviews, withdrawals = {}, {}
+    for path in publication_tree(git,release):
+        category,eid = re.fullmatch(r"publication/(reviews|withdrawals)/([A-Z]+-[0-9]{4,})\.json",path).groups()
+        raw = git.read(release,path)
+        event = strict_json(raw)
+        need(eid in records and isinstance(event,dict) and event.get("id")==eid,"unknown publication source")
+        if category=="reviews":
+            fields={"id","record_sha256","pull_request","reviewer_id","decision","rationale","privacy_checked"}
+            need(set(event)==fields,"invalid review fields")
+            need(event["decision"]=="approve" and event["privacy_checked"] is True
+                 and isinstance(event["rationale"],str) and event["rationale"].strip(),"invalid approval/privacy attestation")
+            need(type(event["reviewer_id"]) is int and event["reviewer_id"]>0 and type(event["pull_request"]) is int and event["pull_request"]>0,"invalid review identity")
+            need(isinstance(event["record_sha256"],str) and DIGEST.fullmatch(event["record_sha256"]) and digest(git.read(release,records[eid]))==event["record_sha256"],"source hash mismatch")
+            reviews[eid]=(path,raw,event)
+        else:
+            need(set(event)=={"id","review_sha256","reason"},"invalid withdrawal fields")
+            need(isinstance(event["review_sha256"],str) and DIGEST.fullmatch(event["review_sha256"]),"invalid withdrawal hash")
+            need(event["reason"] in ("privacy","accuracy","source-unavailable","review-revoked","other"),"invalid withdrawal reason")
+            withdrawals[eid]=(raw,event)
+    for eid,(_,event) in withdrawals.items():
+        need(eid in reviews and digest(reviews[eid][1])==event["review_sha256"],"orphan or mismatched withdrawal")
+    return records,corrected,reviews,withdrawals
+
 def candidate(git, api, release, reviewer_ids):
     sha(release)
     need(reviewer_ids and all(type(x) is int and x>0 for x in reviewer_ids),
          "trusted human reviewer allowlist required")
     check_main(api, release)
-    archive = git.tree(release,"investigations")
-    records, corrected = {}, set()
-    for path in archive:
-        if "/records/" in path or "/corrections/" in path:
-            m = re.fullmatch(r"investigations/[a-zA-Z0-9_-]+/(records|corrections)/([A-Z]+-[0-9]{4,})\.json",path)
-            need(m is not None, "invalid archive path")
-            kind,eid = m.groups()
-            if kind=="records":
-                need(eid not in records,"duplicate source ID")
-                records[eid]=path
-            else:
-                event = strict_json(git.read(release,path))
-                need(isinstance(event,dict) and event.get("id")==eid and isinstance(event.get("target"),str),"invalid correction")
-                corrected.add(event["target"])
-    reviews = git.tree(release,"publication/reviews")
+    enforce_history(git,release)
+    records,corrected,reviews,withdrawals=ledger(git,release)
     output, manifest = [], []
-    for path in sorted(reviews):
-        match = re.fullmatch(r"publication/reviews/([A-Z]+-[0-9]{4,})\.json",path)
-        need(match is not None,"invalid review path")
-        eid = match.group(1)
-        raw = git.read(release,path)
-        event = strict_json(raw)
-        fields = {"id","record_sha256","pull_request","reviewer_id","decision","rationale","privacy_checked"}
-        need(isinstance(event,dict) and set(event)==fields,"invalid review fields")
-        need(event["id"]==eid and eid in records and eid not in corrected,"unknown or corrected source")
-        need(event["decision"]=="approve" and event["privacy_checked"] is True
-             and isinstance(event["rationale"],str) and event["rationale"].strip(),"no explicit approval/privacy attestation")
-        rid, number = event["reviewer_id"],event["pull_request"]
-        need(type(rid) is int and rid in reviewer_ids and type(number) is int and number>0,"unauthorized reviewer or PR")
-        recordraw = git.read(release,records[eid])
-        need(isinstance(event["record_sha256"],str) and DIGEST.fullmatch(event["record_sha256"])
-             and digest(recordraw)==event["record_sha256"],"source hash mismatch")
-        record = source_record(recordraw,eid)
+    for eid in sorted(reviews):
+        if eid in withdrawals:
+            continue
+        path,raw,event=reviews[eid]
+        need(eid not in corrected,"unresolved correction")
+        rid,number=event["reviewer_id"],event["pull_request"]
+        need(rid in reviewer_ids,"unauthorized reviewer")
+        recordraw=git.read(release,records[eid])
+        record=source_record(recordraw,eid)
         pr = api.pr(number)
         head, merge = sha(pr.get("head",{}).get("sha")), sha(pr.get("merge_commit_sha"))
         author = pr.get("user",{}).get("id")
@@ -193,7 +247,8 @@ def candidate(git, api, release, reviewer_ids):
                          "review_commit":head,"merge_commit":merge,"pull_request":number})
     check_main(api,release)
     return {"mode":"candidate-only-not-authorized-for-deployment","release_commit":release,
-            "exporter_sha256":digest(Path(__file__).read_bytes()),"records":output,"manifest":manifest}
+            "exporter_sha256":digest(Path(__file__).read_bytes()),"records":output,"manifest":manifest,
+            "withdrawals":[{"id":eid,"event_sha256":digest(raw),"review_sha256":ev["review_sha256"]} for eid,(raw,ev) in sorted(withdrawals.items())]}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
