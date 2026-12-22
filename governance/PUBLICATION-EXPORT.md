@@ -60,10 +60,8 @@ the tool fails closed. This proposal does not establish actual branch protection
 - Verify the full main ruleset, not just the API protected flag: required reviews and
   status checks, stale review dismissal, no unreviewed bypass, no force push or deletion.
 - Establish controlled human reviewer enrollment/revocation and independent maintainer review.
-- Extend trusted validation to make review events append-only, add explicit withdrawal
-  events, and handle conflicting or malformed corrections under the existing schema.
-  Until then removing an event removes it from the candidate; Git history remains,
-  but the exporter must not be treated as an append-only policy enforcer.
+- Independently review and merge the proposed append-only validator and withdrawal
+  enforcement. Trusted base has not yet installed it; no production gate is enabled.
 - Add deployment authorization, immutable artifact verification and a final review/
   branch recheck immediately before serving any public snapshot. The candidate check
   is not atomic with later publication; reviews and branches may change.
@@ -77,3 +75,37 @@ https://docs.github.com/en/rest/pulls/pulls
 https://docs.github.com/en/rest/branches/branches
 
 Testing: python -m unittest discover -s tests -p test_publication_export.py -v
+
+## Append-only ledger enforcement (candidate implementation)
+
+The candidate exporter now walks the complete first-parent history of the proposed
+main release, comparing exact Git blob identities for evidence, correction, review
+and withdrawal files. A changed or removed entry fails even if a later commit restores
+the original bytes. The walk refuses shallow clones and histories over 10,000 first-parent
+commits; a future audited checkpoint design is needed for greater scale. This check
+requires trusted complete history: it cannot establish that an admin has never rewritten
+remote history. Separate backups, protected branches and external signed release
+manifests remain important.
+
+The proposed structural validator also calls these checks and validates the current
+ledger format and explicit source hash bindings. It compares the candidate to its
+trusted base when provided. It does not query GitHub approvals or authorize publication;
+the existing trusted workflow will block this security-sensitive change until separately
+reviewed. No workflow permissions or branch protections have changed.
+
+To withdraw an approved record, append exactly one file
+publication/withdrawals/EVIDENCE-ID.json with:
+- id: exact existing evidence ID
+- review_sha256: SHA-256 of the exact original review event bytes
+- reason: one of privacy, accuracy, source-unavailable, review-revoked, other
+
+Never put personal information or free-text allegations in a withdrawal event.
+A structurally valid withdrawal on protected main excludes the record and includes only
+its ID and hashes in the candidate withdrawal audit manifest. Withdrawal is deliberately
+fail-safe: it cannot cause publication and does not require a second positive publication
+approval in the exporter. The protected-main merge itself must be authorized by an
+independent maintainer. An orphan or mismatched withdrawal denies the entire candidate.
+No reactivation is supported for the same ID. Old review records remain intact.
+Any unresolved correction blocks export, including a malformed correction or a deleted
+historical correction; withdrawn records stay omitted. Publication still requires actual
+independent reviewer approval, release authorization and a final live pre-deployment check.
