@@ -46,13 +46,15 @@
       "id": 8,
       "phase": "Integration",
       "title": "Legacy import",
-      "status": "in_progress"
+      "status": "in_progress",
+      "detail": "All 34 IDs confirmed at PR #2 head d5116675f81f313d5f45077fafe496f10afd902b; all provisional. Blob manifest created. Completeness against original conversations remains unverified."
     },
     {
       "id": 9,
       "phase": "Integration",
       "title": "Independent audit",
-      "status": "in_progress"
+      "status": "in_progress",
+      "detail": "Source inspection on 2026-12-22 checked original Project TALENT methodology, California CDE baseline and university CTY chronology; human review pending."
     },
     {
       "id": 10,
@@ -70,19 +72,22 @@
       "id": 12,
       "phase": "Integration",
       "title": "Adversarial tests",
-      "status": "in_progress"
+      "status": "in_progress",
+      "detail": "Portal logic: 10/10 Node tests; browser smoke suite written but execution blocked by missing Chromium and local-file browser restriction."
     },
     {
       "id": 13,
       "phase": "Portal",
       "title": "Mobile dashboard",
-      "status": "in_progress"
+      "status": "in_progress",
+      "detail": "Responsive portal implemented; browser/device test, reviewed merge and deployment pending."
     },
     {
       "id": 14,
       "phase": "Portal",
       "title": "Search library",
-      "status": "in_progress"
+      "status": "in_progress",
+      "detail": "Search and source display implemented; synthetic logic tests passed. Reviewed snapshot remains empty; browser and publication review pending."
     },
     {
       "id": 15,
@@ -100,13 +105,15 @@
       "id": 17,
       "phase": "Portal",
       "title": "Source viewer",
-      "status": "pending"
+      "status": "in_progress",
+      "detail": "Source locator, limitations, original source and review links implemented in portal; browser validation and reviewed publication pending."
     },
     {
       "id": 18,
       "phase": "Portal",
       "title": "Submissions",
-      "status": "pending"
+      "status": "in_progress",
+      "detail": "Submission links and privacy guidance added; end-to-end submission workflow not yet verified."
     },
     {
       "id": 19,
@@ -118,13 +125,15 @@
       "id": 20,
       "phase": "Collaboration",
       "title": "Independent verification",
-      "status": "in_progress"
+      "status": "in_progress",
+      "detail": "AI-assisted independent source inspection recorded; independent human review still pending."
     },
     {
       "id": 21,
       "phase": "Collaboration",
       "title": "Counterevidence",
-      "status": "in_progress"
+      "status": "in_progress",
+      "detail": "Project TALENT sampling and conventional education baseline recorded as counterevidence; ongoing."
     },
     {
       "id": 22,
@@ -142,13 +151,15 @@
       "id": 24,
       "phase": "Publication",
       "title": "Research completion",
-      "status": "in_progress"
+      "status": "in_progress",
+      "detail": "New source audit committed with exact citations and unresolved questions; investigation not complete."
     },
     {
       "id": 25,
       "phase": "Publication",
       "title": "Citation audit",
-      "status": "pending"
+      "status": "in_progress",
+      "detail": "Initial source audit recorded; full 34-record citation audit pending."
     },
     {
       "id": 26,
@@ -163,5 +174,6 @@
       "status": "pending"
     }
   ],
-  "notes": "34 provisional records on PR 2; both CI checks passed. Independent human review and branch protection not confirmed. Portal not deployed."
+  "notes": "34 provisional records on draft PR #2; both CI checks passed previously. PR #3 remains unmerged. Portal PR #4 source, unit tests and research audit added; browser smoke test blocked and deployment not performed. Client-side review metadata checks do not establish reviewer approval.",
+  "updated": "2026-12-22"
 }
