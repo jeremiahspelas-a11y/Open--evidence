@@ -40,7 +40,8 @@
       "id": 7,
       "phase": "Integration",
       "title": "Branch protection",
-      "status": "pending"
+      "status": "in_progress",
+      "detail": "Proposed protected-main and deployment requirements documented in project/publication-gate.md; actual settings not verified or changed."
     },
     {
       "id": 8,
@@ -73,33 +74,35 @@
       "phase": "Integration",
       "title": "Adversarial tests",
       "status": "in_progress",
-      "detail": "Portal logic: 10/10 Node tests; browser smoke suite written but execution blocked by missing Chromium and local-file browser restriction."
+      "detail": "18/18 Node tests passed; publication lock and explicit relationship/date rejection tested; browser executable unavailable."
     },
     {
       "id": 13,
       "phase": "Portal",
       "title": "Mobile dashboard",
       "status": "in_progress",
-      "detail": "Responsive portal implemented; browser/device test, reviewed merge and deployment pending."
+      "detail": "Responsive portal and standalone private synthetic Android preview prepared; browser/device verification pending."
     },
     {
       "id": 14,
       "phase": "Portal",
       "title": "Search library",
       "status": "in_progress",
-      "detail": "Search and source display implemented; synthetic logic tests passed. Reviewed snapshot remains empty; browser and publication review pending."
+      "detail": "Search implemented; private synthetic preview exercises it. Public loader intentionally rejects any nonempty snapshot pending trusted release gate."
     },
     {
       "id": 15,
       "phase": "Portal",
       "title": "Relationship graphs",
-      "status": "pending"
+      "status": "in_progress",
+      "detail": "Evidence relationship view implemented, validates explicit record-to-record edges only; 18-test suite passed. No inferred or public edges."
     },
     {
       "id": 16,
       "phase": "Portal",
       "title": "Timeline",
-      "status": "pending"
+      "status": "in_progress",
+      "detail": "Explicit-year timeline implemented and tested; undated records excluded and no dates inferred. Browser verification pending."
     },
     {
       "id": 17,
@@ -126,14 +129,14 @@
       "phase": "Collaboration",
       "title": "Independent verification",
       "status": "in_progress",
-      "detail": "AI-assisted independent source inspection recorded; independent human review still pending."
+      "detail": "MIT and Harvard institutional reports inspected; independent human source review still pending."
     },
     {
       "id": 21,
       "phase": "Collaboration",
       "title": "Counterevidence",
       "status": "in_progress",
-      "detail": "Project TALENT sampling and conventional education baseline recorded as counterevidence; ongoing."
+      "detail": "Institutional reports distinguish research funding from unproven GATE recruitment; Harvard review scope and negative undergraduate finding recorded."
     },
     {
       "id": 22,
@@ -152,14 +155,14 @@
       "phase": "Publication",
       "title": "Research completion",
       "status": "in_progress",
-      "detail": "New source audit committed with exact citations and unresolved questions; investigation not complete."
+      "detail": "New MIT/Harvard funding source audit added; research ongoing."
     },
     {
       "id": 25,
       "phase": "Publication",
       "title": "Citation audit",
       "status": "in_progress",
-      "detail": "Initial source audit recorded; full 34-record citation audit pending."
+      "detail": "Additional institutional sources audited; complete 34-record citation audit pending."
     },
     {
       "id": 26,
@@ -174,6 +177,6 @@
       "status": "pending"
     }
   ],
-  "notes": "34 provisional records on draft PR #2; both CI checks passed previously. PR #3 remains unmerged. Portal PR #4 source, unit tests and research audit added; browser smoke test blocked and deployment not performed. Client-side review metadata checks do not establish reviewer approval.",
+  "notes": "34 provisional records unchanged. Portal publication temporarily locked to empty snapshot; explicit timeline and relationship views implemented. Trusted release protocol proposed, not enabled; branch protection, human review, live browser and deployment pending.",
   "updated": "2026-12-22"
 }
