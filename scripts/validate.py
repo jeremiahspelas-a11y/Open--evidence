@@ -36,6 +36,16 @@ def main():
         if r["id"] in seen or p.stem != r["id"]:
             raise ValueError("duplicate or mismatched ID")
         seen.add(r["id"])
+    from corrections import validate_correction
+    correction_ids=set()
+    for p in Path("investigations").glob("**/corrections/*.json"):
+        if p.is_symlink():
+            raise ValueError("symlink not allowed")
+        event=json.loads(p.read_text())
+        validate_correction(event,seen)
+        if event["id"] in correction_ids or p.stem != event["id"]:
+            raise ValueError("duplicate or mismatched correction ID")
+        correction_ids.add(event["id"])
     if len(sys.argv)>1:
         append_only(snapshot(sys.argv[1]),snapshot("HEAD"))
     print("Structural validation passed:",len(seen),"records")
