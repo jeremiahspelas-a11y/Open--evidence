@@ -47,7 +47,7 @@ only fully public source records approved as-is are supported in this initial ve
 ## Running the candidate
 
 From trusted code, a trusted operator can run:
-python -I scripts/publication_export.py --repo /path/to/trusted-clone --release FULL_MAIN_SHA --reviewer-id TRUSTED_NUMERIC_ID
+python -I scripts/publication_export.py --repo /path/to/trusted-clone --release FULL_MAIN_SHA --reviewer-id TRUSTED_NUMERIC_ID --check-app-id VERIFIED_CHECK_APP_ID
 
 The output is a JSON envelope with explicit candidate-only mode, records, manifest,
 release commit and exporter digest. It is NOT the reviewed.json format and must not be
@@ -109,3 +109,37 @@ No reactivation is supported for the same ID. Old review records remain intact.
 Any unresolved correction blocks export, including a malformed correction or a deleted
 historical correction; withdrawn records stay omitted. Publication still requires actual
 independent reviewer approval, release authorization and a final live pre-deployment check.
+
+## Classic branch-protection and reviewer permissions preflight
+
+The candidate exporter now requires the live GitHub classic branch-protection endpoint
+to return a complete supported policy: administrator enforcement, no force pushes or
+deletion, required conversation resolution, normal merge commits allowed, strict required
+checks named validate and trusted both pinned to the operator-verified check producer
+app ID, at least one required review, stale approval dismissal, last-push approval and no
+explicit PR bypass actor. Missing, inaccessible or incompatible policy denies the export.
+Ruleset-only configurations are not supported by this initial implementation.
+The trusted operator must verify the check producer app ID independently, outside candidate
+inputs. The read-only token needs appropriate Administration read, Contents read, Pull
+requests read and Metadata read access; do not grant or acquire permissions automatically.
+
+A decisive review must also match an active collaborator account with write/admin base
+permission, exact login and numeric ID, in addition to the independently enrolled human
+reviewer allowlist. Review submissions and collaborator permission are rechecked before
+returning; the branch SHA and protection response digest must also remain unchanged.
+This is not atomic with deployment and cannot rule out administrative policy changes
+outside its read interval. No release or publication authorization is granted by this tool.
+
+## Live read-only inspection, 2026-12-22
+
+Authenticated connector observations: repository public, default main, current owner
+account has admin permission, merge/squash/rebase enabled, auto-merge disabled.
+Open PRs #2–#5 were drafts with no submitted reviews. None can serve as an approved
+publication review. The logged-out cloud browser returned HTTP 404 for Settings/Branches;
+the actual policy, required check app ID, and deployment protections are therefore
+unverified. Connector lacks the branch-protection endpoint. No settings, credentials,
+reviewer enrollment, approvals or permissions were changed. Tests below use simulated
+API responses, not positive live approval. The real release must remain locked.
+
+References: https://docs.github.com/en/rest/branches/branch-protection
+https://docs.github.com/en/rest/collaborators/collaborators
