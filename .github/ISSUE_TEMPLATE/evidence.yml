@@ -1,0 +1,22 @@
+name: Public source lead
+description: Submit a public source without private information or allegations
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Public source URL
+    validations:
+      required: true
+  - type: textarea
+    id: locator
+    attributes:
+      label: Exact locator, supported claim and limitations
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: No sensitive personal data or unsupported accusations
+          required: true
