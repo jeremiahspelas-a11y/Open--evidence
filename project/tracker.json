@@ -41,7 +41,7 @@
       "phase": "Integration",
       "title": "Branch protection",
       "status": "in_progress",
-      "detail": "Candidate exporter checks protected flag and exact main SHA; actual complete branch rules and deployment settings not verified."
+      "detail": "Live connector verified public repository, default main, owner admin and merge options; settings page inaccessible in signed-out browser; actual protections remain unverified. Candidate exporter now requires strict classic protection, check app bindings, no force/delete/bypass, enforced reviews and rechecks."
     },
     {
       "id": 8,
@@ -74,7 +74,7 @@
       "phase": "Integration",
       "title": "Adversarial tests",
       "status": "in_progress",
-      "detail": "35/35 candidate exporter and structural validator tests passed locally; protects against review/withdrawal deletion and mutation, deletion then restoration, correction removal, and shallow history. CI and independent review pending."
+      "detail": "47/47 local candidate tests passed including app-bound checks, revoked reviewer permissions and policy/review change during export; actual API credentials and positive real review not tested."
     },
     {
       "id": 13,
@@ -130,7 +130,7 @@
       "phase": "Collaboration",
       "title": "Independent verification",
       "status": "in_progress",
-      "detail": "Candidate release requires exact independent GitHub approval; review history and withdrawal events checked; live authenticated metadata, reviewer enrollment and actual protections remain pending."
+      "detail": "Live authenticated connector returned zero submitted reviews on PRs #2–#5. Candidate now requires current verified reviewer ID/login and write/admin permission plus exact approval; rechecks before export."
     },
     {
       "id": 21,
@@ -150,7 +150,7 @@
       "phase": "Collaboration",
       "title": "Task coordination",
       "status": "in_progress",
-      "detail": "PR #5 updated with append-only review/withdrawal implementation; PRs #2–#4 preserved and portal remains locked."
+      "detail": "PR #5 updated with policy and active collaborator permission hard gate; actual branch settings and independent human approval remain blockers."
     },
     {
       "id": 24,
@@ -180,6 +180,6 @@
       "status": "pending"
     }
   ],
-  "notes": "34 provisional records preserved. Security PR #5 now includes append-only review, withdrawal, archive and correction history enforcement and 35 locally passing tests. Main not merged, independent review and live GitHub approval verification still required; public snapshot remains empty.",
+  "notes": "34 legacy records preserved, portal snapshot still locked. PR #5 adds strict classic protection and reviewer permission checks (47 local tests passed). Live connector audit found zero reviews on PRs #2–#5; actual protections unverified due signed-out settings access and connector limitation. No settings or approvals changed.",
   "updated": "2026-12-22"
 }
