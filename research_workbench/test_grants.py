@@ -31,6 +31,9 @@ class GrantsTests(unittest.TestCase):
         self.assertEqual(summarize(r)['recipients'][0]['cash_unknown_rows'],1)
     def test_no_schedule(self):
         self.assertFalse(self.run_xml(HEADER+END)['schedule_i_present'])
+    def test_archive_requires_member(self):
+        with self.assertRaises(ValueError):
+            extract('missing.xml','https://example.org/batch.zip')
     def test_reject_bad_amount(self):
         with self.assertRaises(ValueError):
             self.run_xml(HEADER+'<IRS990ScheduleI>'+ROW.replace('>100<','>oops<')+'</IRS990ScheduleI>'+END)
