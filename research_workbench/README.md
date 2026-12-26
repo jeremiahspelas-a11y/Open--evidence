@@ -40,3 +40,9 @@ The fetcher uses RemoteZip and inflate64 because the IRS archive uses Deflate64 
 Live smoke test: 90,743-byte official filing retrieved twice, byte-identical; SHA-256 ea3a16d71c3676992bee480f3f4512a5c4be0eccb48af8114813a8deb1c0c810. United Way of Greater Greensboro fiscal period ended 2024-06-30: 34 recipient rows and 34 distinct recipient EINs; $3,440,663 reported cash grants, $0 reported noncash, no missing dollar fields or omitted rows. Fourteen offline tests passed. These are parser outputs, not independent verification of payments. The requested sample from a different organization did not appear in its indexed archive; do not substitute another filing as evidence about that organization.
 
 Sources: [IRS filings](https://www.irs.gov/charities-non-profits/form-990-series-downloads); [annotated Schedule I](https://www.irs.gov/pub/irs-tege/revdec2024scheduleiform990annotated.pdf). No raw filings or extracts committed.
+
+## Browser review screen
+
+Open `research_workbench/review.html` as a local HTML file in a browser. It requires no server or external JavaScript. Load one or more raw grant JSON reports (not the `--summary` version), select a filing, search and filter entries, and expand their original locators. Distinct filings are not combined. Imported records remain in memory and are not transmitted. Use the synthetic example to explore without a source report.
+
+Optional DOM tests: install jsdom@26.1.0 in a local Node development environment and run `node research_workbench/test_review.cjs`. DOM tests passed, including official filing import (34 rows, $3,440,663 reported cash), duplicate and invalid input handling, text-safe rendering, filtering and sorting. Full visual browser/device verification is pending because Chromium is unavailable in the local environment.
