@@ -38,8 +38,10 @@ def period(text):
         raise ValueError("missing tax period end")
     return date.fromisoformat(text).isoformat()
 
-def extract(path, source):
+def extract(path, source, member=None):
     source = https(source)
+    if source.lower().endswith(".zip") and (not member or not re.fullmatch(r"[0-9]{18}_public\.xml",member)):
+        raise ValueError("archive source requires exact IRS XML member")
     path = Path(path)
     if path.stat().st_size > LIMIT:
         raise ValueError("XML size exceeds limit")
@@ -74,7 +76,7 @@ def extract(path, source):
                   "cash_usd":amount(row,"CashGrantAmt"),
                   "noncash_usd":amount(row,"NonCashAssistanceAmt"),
                   "locator":f"ReturnData/IRS990ScheduleI/RecipientTable[{i}]"})
-    return {"source":source,"sha256":digest(path),"status":"provisional",
+    return {"source":source,"archive_member":member,"sha256":digest(path),"status":"provisional",
         "filer_ein":sender,"filer_name":name,"tax_period_begin":start,
         "tax_period_end":end,"amended_indicator":value(data.find("IRS990"), "AmendedReturnInd"),
         "schedule_i_present":bool(schedules),"rows":rows,"omitted_rows":omitted,
@@ -93,7 +95,7 @@ def summarize(report):
             v=r[kind+"_usd"]
             if v is None: entry[kind+"_unknown_rows"]+=1
             else: entry[kind+"_known_usd"]+=v
-    return {"source":report["source"],"sha256":report["sha256"],
+    return {"source":report["source"],"archive_member":report["archive_member"],"sha256":report["sha256"],
             "filer_ein":report["filer_ein"],"tax_period_end":report["tax_period_end"],
             "omitted_rows":report["omitted_rows"],"status":"provisional",
             "recipients":list(out.values()),"limitations":LIMITATIONS}
@@ -103,8 +105,9 @@ def main():
     p.add_argument("path")
     p.add_argument("--source",required=True)
     p.add_argument("--summary",action="store_true")
+    p.add_argument("--member",help="exact XML filename inside archive")
     a=p.parse_args()
-    r=extract(a.path,a.source)
+    r=extract(a.path,a.source,a.member)
     print(json.dumps(summarize(r) if a.summary else r,indent=2))
 if __name__=="__main__":
     main()
