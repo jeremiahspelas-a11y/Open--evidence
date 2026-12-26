@@ -62,3 +62,17 @@ python research_workbench/batch.py /private/manifest.json --output /private/new-
 Paths are relative to the manifest (or absolute). The output directory must not already exist. Each distinct filing produces a grant report compatible with the offline browser screen; the audit log records successes, duplicates, failures and conflicting versions. Filings for the same EIN and period but different content are blocked from comparisons; no automatic amendment selection. The period-comparison output includes only same-filer, same-recipient matches for successive available nonconflicting periods, with separate cash/noncash amounts and exact provenance. Missing records are not treated as zero. Review whether periods are equivalent before interpreting differences. A nonzero exit signals a failure or unresolved version conflict; successful records remain available for review.
 
 Tests: 20 Python unit tests passed. Live replay of the previously retrieved IRS filing and its byte-identical copy, plus a deliberately mismatched expected EIN, produced exactly one extracted filing, one duplicate, and one rejected item; the successful report retained its 34 rows and $3,440,663 reported cash. Period comparisons were tested using synthetic fixtures, not verified across two live IRS periods yet. No raw source data or generated reports are committed.
+
+## Official IRS index lookup and exact-file retrieval
+
+Search by an already known public institutional EIN, optionally restrict to a tax period (YYYYMM), and review all matching candidates. Lookup scans the official annual index and fingerprints its bytes. It uses a bounded temporary spool rather than keeping all raw index bytes in memory. Batch identifiers are normalized to uppercase to match published archive links. Older batch formats outside the supported TEOS pattern are reported as omitted, not guessed.
+
+```sh
+python research_workbench/filing_index.py find 2025 560668555 --period 202406 > /private/index-results.json
+python research_workbench/filing_index.py retrieve /private/index-results.json 202501339349300625 /private/new-filing
+python research_workbench/batch.py /private/new-filing/manifest.json --output /private/new-batch
+````
+
+The retrieval command requires an explicitly selected object ID, checks the official archive/member, compares actual XML EIN and period month against the index, and writes a hash-pinned manifest plus a provisional grant report. Missing members, ambiguous candidates and mismatched identities stop retrieval; no substitute filing is accepted.
+
+Live test: 2024, 2025 and 2026 official indexes contained 728,719, 748,906 and 673,896 rows scanned respectively (2,151,521 total). The 2025 index discovered the same previously verified United Way of Greater Greensboro filing, which was retrieved again with identical SHA-256 and 34 grant rows; the real 2023 and 2025 fiscal-period candidates were indexed but their exact members were not found in the referenced archives. Cross-year live comparison remains unverified; do not infer absence of a filing from an archive mismatch. No raw indexes or filings committed. All 29 Python tests passed. [Official IRS index and archive links](https://www.irs.gov/charities-non-profits/form-990-series-downloads).
