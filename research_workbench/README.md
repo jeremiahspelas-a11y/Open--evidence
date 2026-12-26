@@ -46,3 +46,19 @@ Sources: [IRS filings](https://www.irs.gov/charities-non-profits/form-990-series
 Open `research_workbench/review.html` as a local HTML file in a browser. It requires no server or external JavaScript. Load one or more raw grant JSON reports (not the `--summary` version), select a filing, search and filter entries, and expand their original locators. Distinct filings are not combined. Imported records remain in memory and are not transmitted. Use the synthetic example to explore without a source report.
 
 Optional DOM tests: install jsdom@26.1.0 in a local Node development environment and run `node research_workbench/test_review.cjs`. DOM tests passed, including official filing import (34 rows, $3,440,663 reported cash), duplicate and invalid input handling, text-safe rendering, filtering and sorting. Full visual browser/device verification is pending because Chromium is unavailable in the local environment.
+
+## Batch review and period comparison
+
+Use a private manifest containing explicitly selected local XML inputs with an official source, exact archive member (for ZIP sources), expected filer EIN, period end, and optional expected SHA-256. The batch runner verifies those identities before creating any output. Example manifest (synthetic placeholder identifiers):
+
+```json
+{"filings":[{"path":"filing.xml","source":"https://example.org/filing.xml","expected_ein":"111111111","expected_period_end":"2024-06-30"}]}
+```
+
+```sh
+python research_workbench/batch.py /private/manifest.json --output /private/new-batch
+```
+
+Paths are relative to the manifest (or absolute). The output directory must not already exist. Each distinct filing produces a grant report compatible with the offline browser screen; the audit log records successes, duplicates, failures and conflicting versions. Filings for the same EIN and period but different content are blocked from comparisons; no automatic amendment selection. The period-comparison output includes only same-filer, same-recipient matches for successive available nonconflicting periods, with separate cash/noncash amounts and exact provenance. Missing records are not treated as zero. Review whether periods are equivalent before interpreting differences. A nonzero exit signals a failure or unresolved version conflict; successful records remain available for review.
+
+Tests: 20 Python unit tests passed. Live replay of the previously retrieved IRS filing and its byte-identical copy, plus a deliberately mismatched expected EIN, produced exactly one extracted filing, one duplicate, and one rejected item; the successful report retained its 34 rows and $3,440,663 reported cash. Period comparisons were tested using synthetic fixtures, not verified across two live IRS periods yet. No raw source data or generated reports are committed.
